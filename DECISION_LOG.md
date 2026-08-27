@@ -1,0 +1,145 @@
+# Decision Log - Event Alert System
+
+## Decision 1: Monolithic Spring Boot Architecture with Embedded H2 Database
+
+**Status**: Accepted
+
+**Context**: Need a deployable system for demo/POC purposes with minimal infrastructure setup overhead.
+
+**Decision**: Use a monolithic Spring Boot application with embedded H2 database and automated data seeding on startup.
+
+**Rationale**:
+- **Simplicity**: Monolithic architecture reduces deployment complexity - single JAR file execution
+- **Development Speed**: No need to manage separate microservices or external database infrastructure
+- **Demo Focus**: For POC/demo purposes, embedded H2 with automated seeding provides immediate data availability
+- **Future Migration**: Can be refactored to microservices with external PostgreSQL/MySQL if production requirements demand it
+
+**Trade-offs**:
+- **Pros**: Fast setup, no external dependencies, easy local development, quick deployment
+- **Cons**: Limited scalability compared to distributed architecture, H2 not suitable for production workloads
+
+**Alternatives Considered**:
+- Microservices with PostgreSQL (rejected due to complexity for initial POC)
+- Serverless functions (rejected due to cold start concerns for real-time event processing)
+
+---
+
+## Decision 2: Abstract EventSource with REST API + Scheduled Mock Producer (No Apache Kafka)
+
+**Status**: Accepted
+
+**Context**: Need a flexible event import mechanism that can handle real external APIs while also supporting demo scenarios without external infrastructure.
+
+**Decision**: Implement abstract `EventSource` strategy with `RestEventImportProvider` for real API integration and `ScheduledMockEventProvider` for demo/POC event generation, avoiding Apache Kafka.
+
+**Rationale**:
+- **Decoupling**: Abstract EventSource interface keeps system decoupled from specific event sources
+- **Demo Flexibility**: ScheduledMockEventProvider enables realistic demo without external event sources
+- **Infrastructure Simplicity**: Avoids Kafka broker setup and maintenance overhead for POC
+- **Future-Ready**: Architecture supports adding Kafka consumer as another EventSource implementation if needed
+
+**Trade-offs**:
+- **Pros**: No external broker dependency, easy local development, supports both real and mock scenarios, maintains extensibility
+- **Cons**: Not a true event streaming architecture, may need Kafka for high-volume production scenarios
+
+**Alternatives Considered**:
+- Apache Kafka as primary event source (rejected due to infrastructure overhead for POC)
+- Direct REST API calls without abstraction (rejected due to tight coupling and lack of extensibility)
+
+---
+
+## Decision 3: Strategy Pattern for Notification Channels and Event Sources
+
+**Status**: Accepted
+
+**Context**: System must support multiple notification channels (Email, Slack) with easy addition of future channels (Teams, SMS, etc.). Similarly, event sources should be extensible.
+
+**Decision**: Apply Strategy Pattern for both `NotificationChannel` interface and `EventSource` abstract class to guarantee extensibility.
+
+**Rationale**:
+- **Open/Closed Principle**: New channels/sources can be added without modifying existing code
+- **Clean Separation**: Each implementation is self-contained and independently testable
+- **Business Logic Clarity**: Core processing logic remains focused on orchestration, not channel/source specifics
+- **Future-Proof**: Adding Teams, SMS, Discord, or Kafka requires only new implementations
+
+**Trade-offs**:
+- **Pros**: Highly extensible, easy testing, clear separation of concerns, maintainable codebase
+- **Cons**: Slight increase in class count, requires understanding of Strategy Pattern
+
+**Alternatives Considered**:
+- If/else or switch statements in service classes (rejected due to violation of Open/Closed Principle)
+- Factory Pattern alone (rejected as Strategy better captures the interchangeable algorithm nature)
+
+---
+
+## Decision 4: Admin API Instead of Custom Frontend UI
+
+**Status**: Accepted
+
+**Context**: Need administrative capabilities for monitoring logs and managing rules within the project timeframe.
+
+**Decision**: Implement REST-based Admin API for administrative functions instead of building a custom frontend UI.
+
+**Rationale**:
+- **Backend Focus**: Prioritizes backend engineering within the timeframe
+- **Tool Flexibility**: Admins can use curl, Postman, or any HTTP client to interact with the system
+- **API-First**: Provides foundation for future frontend development if needed
+- **Faster Delivery**: Eliminates frontend development effort and complexity
+
+**Trade-offs**:
+- **Pros**: Faster delivery, API-first approach, flexible client options, reduced development scope
+- **Cons**: Less user-friendly for non-technical admins, requires API knowledge
+
+**Alternatives Considered**:
+- Custom React/Angular frontend (rejected due to time constraints and backend focus)
+- Spring Boot Admin (rejected as too heavyweight for specific use case)
+- Swagger UI integration (accepted as complementary to Admin API for documentation)
+
+---
+
+## Decision 5: Automated Data Seeding on Startup
+
+**Status**: Accepted
+
+**Context**: Demo/POC needs immediate availability of test data (users, alert rules) without manual database setup.
+
+**Decision**: Implement automated data seeding via Spring Boot `@PostConstruct` or `CommandLineRunner` to populate H2 database with sample users and alert rules on application startup.
+
+**Rationale**:
+- **Immediate Usability**: System is ready for demo immediately after startup
+- **Consistency**: Ensures same test data across different environments
+- **Development Efficiency**: No manual database setup required for developers
+- **Reset Capability**: Easy to reset state by restarting application
+
+**Trade-offs**:
+- **Pros**: Zero manual setup, consistent demo experience, quick development iteration
+- **Cons**: Not suitable for production (would use proper migration scripts)
+
+**Alternatives Considered**:
+- Manual SQL scripts (rejected due to manual effort)
+- Flyway/Liquibase migrations (overkill for embedded H2 in POC, but good for future production migration)
+
+---
+
+## Decision 6: Refactored Event Import to Push-Based Processing and Fixed Entity Naming
+
+**Status**: Accepted
+
+**Context**: Initial AI-generated architecture used a pull-based `List<Event> importEvents()` polling method for EventSource, which was challenged as not aligned with event-driven design. Additionally, entity field naming conflict existed where `NotificationChannel` was used both as a strategy interface name and as an enum type in domain entities.
+
+**Decision**: Refactored EventSource from pull-based polling to push-based event-driven mechanism where implementations receive/generate events and call `EventProcessorService.processEvent(Event event)` directly. Fixed entity naming conflict by renaming the enum type from `NotificationChannel` to `ChannelType` in AlertRule and NotificationLog entities.
+
+**Rationale**:
+- **Event-Driven Alignment**: Push-based mechanism better aligns with real-time event processing requirements and event-driven architecture principles
+- **Decoupling**: EventSources are independent and can push events as they arrive (webhooks, scheduled generation, etc.) without polling overhead
+- **Naming Clarity**: Separating `ChannelType` enum (data model) from `NotificationChannel` interface (strategy pattern) eliminates confusion and maintains clean separation of concerns
+- **Hallucination Correction**: Addresses initial AI-generated design that didn't fully align with event-driven architecture best practices
+
+**Trade-offs**:
+- **Pros**: More natural event-driven flow, better real-time responsiveness, clearer naming conventions, eliminates polling overhead
+- **Cons**: Slightly more complex coordination between EventSources and Processor (requires direct method calls)
+
+**Alternatives Considered**:
+- Keep pull-based polling (rejected as not aligned with event-driven architecture)
+- Use message queue/buffer (rejected as adds complexity for POC, push-based direct call is sufficient)
+- Keep naming conflict (rejected as creates confusion between data model and strategy pattern)
