@@ -169,3 +169,28 @@
 - Keep enum comparison operator (rejected due to JPQL parsing failures)
 - Use native SQL query (rejected as loses JPA portability benefits)
 - Keep liquibase-core dependency (rejected in favor of Spring Boot starter for better integration)
+
+---
+
+## Decision 8: Notification Channel Selection Strategy & Fallback Logic
+
+**Status**: Accepted
+
+**Context**: Users need notifications delivered through their preferred communication channels without hardcoding channel selection in the main processing flow.
+
+**Decision**: Implement separate notification channel handlers (SlackNotificationServiceImpl and EmailNotificationServiceImpl) using the NotificationChannel strategy pattern interface, replacing the current generic NotificationServiceImpl. The system will evaluate channel availability: Slack is checked first as the primary channel. If configured/available for the user, Slack is used; otherwise, the system falls back to Email as the default channel.
+
+**Rationale**:
+- **Decoupling**: Separate channel handlers prevent hardcoded channel logic in the main processing flow
+- **Flexibility**: Strategy pattern allows easy addition of new channels (Teams, SMS, etc.) without modifying core logic
+- **User Preference**: Respects user's preferred channel while ensuring delivery via fallback
+- **Future-Proof**: Foundation for configurable priority lists or multi-channel broadcast sending in future iterations
+
+**Trade-offs**:
+- **Pros**: Flexible, decoupled notification channel handling with clear fallback logic; extensible for future channels
+- **Cons**: Slightly more complex initial implementation; requires channel availability checking logic
+
+**Alternatives Considered**:
+- Hardcoded channel selection in processing flow (rejected due to tight coupling and lack of flexibility)
+- Single generic notification service (rejected as doesn't support channel-specific logic or fallback)
+- Random channel selection (rejected as doesn't respect user preferences or reliability requirements)
