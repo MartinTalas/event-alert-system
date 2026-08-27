@@ -1,0 +1,6 @@
+{
+  "source": "Market Data Feed",
+  "category": "MARKET",
+  "severity": "WARNING",
+  "message": "Stock price volatility detected in technology sector"
+}

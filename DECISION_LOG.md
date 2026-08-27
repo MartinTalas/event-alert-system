@@ -194,3 +194,53 @@
 - Hardcoded channel selection in processing flow (rejected due to tight coupling and lack of flexibility)
 - Single generic notification service (rejected as doesn't support channel-specific logic or fallback)
 - Random channel selection (rejected as doesn't respect user preferences or reliability requirements)
+
+---
+
+## Decision 9: JPQL Query Fix and Channel Selection Logic Refactoring
+
+**Status**: Accepted
+
+**Context**: The initial implementation had two issues: (1) JPQL query used IN clause with enum values causing Hibernate ValueMapping exception, and (2) channel selection logic incorrectly ignored the rule's configured channel preference, always checking user's Slack availability first instead of respecting the AlertRule's channel setting.
+
+**Decision**: Fixed JPQL query by replacing IN clause with explicit equality/inequality checks (`:severity != INFO` instead of `IN (WARNING, CRITICAL)`). Refactored channel selection logic to first inspect `rule.getChannel()` value: if SLACK, check user's Slack webhook availability and fallback to Email if unavailable; if EMAIL or any other value, use Email directly. This ensures the AlertRule's channel preference is respected while maintaining fallback capability.
+
+**Rationale**:
+- **JPQL Compatibility**: Hibernate/JPQL has limited support for IN clauses with enum literals, explicit equality checks are more reliable
+- **Rule-Based Channel Selection**: AlertRule defines the intended channel per user/category/severity combination, which should be the primary decision factor
+- **Fallback Safety**: When Slack is configured but unavailable (missing webhook), fallback to Email ensures notification delivery
+- **Workflow Correction**: Addresses confusion in initial implementation that bypassed rule-based channel preferences
+
+**Trade-offs**:
+- **Pros**: Respects AlertRule channel preferences, maintains fallback safety, fixes Hibernate parsing issues, clearer intent
+- **Cons**: Slightly more verbose JPQL query, additional conditional logic in processing
+
+**Alternatives Considered**:
+- Keep IN clause with enums (rejected due to Hibernate ValueMapping exception)
+- Ignore rule channel and always check user availability (rejected as bypasses AlertRule intent)
+- Remove fallback entirely (rejected as reduces notification reliability)
+
+---
+
+## Decision 10: Hibernate SQM ConversionException Fix via Query Simplification
+
+**Status**: Accepted
+
+**Context**: Even after replacing IN clause with explicit equality checks, the JPQL query still caused Hibernate SQM (Semantic Query Model) ConversionException due to complex enum parameter evaluation in the WHERE clause. Hibernate struggled with standalone enum parameter comparisons in the query context.
+
+**Decision**: Simplified AlertRuleRepository query to category-only (`findEnabledRulesByCategory`) to avoid any enum parameter evaluation in JPQL. Moved severity filtering logic to Java code in EventProcessingServiceImpl using ordinal comparison (`rule.getMinSeverity().ordinal() <= savedEvent.getSeverity().ordinal()`). This leverages Java's reliable enum ordinal comparison (INFO=0, WARNING=1, CRITICAL=2) while keeping the query simple and Hibernate-compatible.
+
+**Rationale**:
+- **Hibernate Compatibility**: Simple category-only query eliminates complex enum parameter evaluation that causes SQM ConversionException
+- **Java Reliability**: Ordinal comparison in Java is straightforward and reliable for enum severity hierarchy
+- **Performance Trade-off**: Fetching more rules (category-only) and filtering in memory is acceptable for POC scale
+- **Maintainability**: Simpler JPQL query is easier to understand and less prone to Hibernate version issues
+
+**Trade-offs**:
+- **Pros**: Eliminates Hibernate SQM exceptions, simpler query, reliable Java-based filtering, easier to maintain
+- **Cons**: Slightly less efficient (fetches more rules, filters in memory), performance impact negligible for POC scale
+
+**Alternatives Considered**:
+- Keep complex JPQL with enum comparisons (rejected due to persistent Hibernate SQM ConversionException)
+- Use native SQL query (rejected as loses JPA portability benefits)
+- Add custom Hibernate dialect (rejected as over-engineering for POC)

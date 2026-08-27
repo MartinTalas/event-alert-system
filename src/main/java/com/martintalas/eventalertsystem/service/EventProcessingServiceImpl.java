@@ -41,19 +41,25 @@ public class EventProcessingServiceImpl implements EventProcessingService {
 
         Event savedEvent = eventRepository.save(event);
 
-        List<AlertRule> matchingRules = alertRuleRepository.findEnabledRulesByCategoryAndSeverity(
-                savedEvent.getCategory(),
-                savedEvent.getSeverity()
-        );
+        List<AlertRule> categoryRules = alertRuleRepository.findEnabledRulesByCategory(savedEvent.getCategory());
+
+        List<AlertRule> matchingRules = categoryRules.stream()
+                .filter(rule -> rule.getMinSeverity().ordinal() <= savedEvent.getSeverity().ordinal())
+                .toList();
 
         for (AlertRule rule : matchingRules) {
             userRepository.findById(rule.getUserId()).ifPresent(user -> {
                 ChannelType channelUsed;
                 NotificationService notificationService;
 
-                if (user.getSlackWebhookUrl() != null && !user.getSlackWebhookUrl().isBlank()) {
-                    channelUsed = ChannelType.SLACK;
-                    notificationService = slackNotificationService;
+                if (rule.getChannel() == ChannelType.SLACK) {
+                    if (user.getSlackWebhookUrl() != null && !user.getSlackWebhookUrl().isBlank()) {
+                        channelUsed = ChannelType.SLACK;
+                        notificationService = slackNotificationService;
+                    } else {
+                        channelUsed = ChannelType.EMAIL;
+                        notificationService = emailNotificationService;
+                    }
                 } else {
                     channelUsed = ChannelType.EMAIL;
                     notificationService = emailNotificationService;
