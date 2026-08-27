@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="001-insert-initial-users" author="system">
+        <insert tableName="users">
+            <column name="name" value="John Doe"/>
+            <column name="email" value="john.doe@example.com"/>
+            <column name="slack_webhook_url" value="https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXX"/>
+        </insert>
+        <insert tableName="users">
+            <column name="name" value="Jane Smith"/>
+            <column name="email" value="jane.smith@example.com"/>
+            <column name="slack_webhook_url" value="https://hooks.slack.com/services/T00000000/B00000001/YYYYYYYYYYYYYYYYYYYY"/>
+        </insert>
+        <insert tableName="users">
+            <column name="name" value="Bob Johnson"/>
+            <column name="email" value="bob.johnson@example.com"/>
+        </insert>
+        <insert tableName="users">
+            <column name="name" value="Alice Williams"/>
+            <column name="email" value="alice.williams@example.com"/>
+            <column name="slack_webhook_url" value="https://hooks.slack.com/services/T00000000/B00000002/ZZZZZZZZZZZZZZZZZZZZ"/>
+        </insert>
+        <insert tableName="users">
+            <column name="name" value="Charlie Brown"/>
+            <column name="email" value="charlie.brown@example.com"/>
+        </insert>
+        <insert tableName="users">
+            <column name="name" value="Diana Prince"/>
+            <column name="email" value="diana.prince@example.com"/>
+            <column name="slack_webhook_url" value="https://hooks.slack.com/services/T00000000/B00000003/AAAAAAAAAAAAAAAAAAAA"/>
+        </insert>
+        <insert tableName="users">
+            <column name="name" value="Eve Davis"/>
+            <column name="email" value="eve.davis@example.com"/>
+        </insert>
+        <insert tableName="users">
+            <column name="name" value="Frank Miller"/>
+            <column name="email" value="frank.miller@example.com"/>
+            <column name="slack_webhook_url" value="https://hooks.slack.com/services/T00000000/B00000004/BBBBBBBBBBBBBBBBBBBB"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="002-insert-initial-alert-rules" author="system">
+        <insert tableName="alert_rules">
+            <column name="user_id" value="1"/>
+            <column name="category" value="NEWS"/>
+            <column name="min_severity" value="WARNING"/>
+            <column name="channel" value="EMAIL"/>
+            <column name="enabled" value="true"/>
+        </insert>
+        <insert tableName="alert_rules">
+            <column name="user_id" value="1"/>
+            <column name="category" value="MARKET"/>
+            <column name="min_severity" value="CRITICAL"/>
+            <column name="channel" value="SLACK"/>
+            <column name="enabled" value="true"/>
+        </insert>
+        <insert tableName="alert_rules">
+            <column name="user_id" value="2"/>
+            <column name="category" value="DISASTER"/>
+            <column name="min_severity" value="INFO"/>
+            <column name="channel" value="EMAIL"/>
+            <column name="enabled" value="true"/>
+        </insert>
+        <insert tableName="alert_rules">
+            <column name="user_id" value="2"/>
+            <column name="category" value="NEWS"/>
+            <column name="min_severity" value="CRITICAL"/>
+            <column name="channel" value="SLACK"/>
+            <column name="enabled" value="true"/>
+        </insert>
+        <insert tableName="alert_rules">
+            <column name="user_id" value="3"/>
+            <column name="category" value="MARKET"/>
+            <column name="min_severity" value="WARNING"/>
+            <column name="channel" value="EMAIL"/>
+            <column name="enabled" value="true"/>
+        </insert>
+        <insert tableName="alert_rules">
+            <column name="user_id" value="4"/>
+            <column name="category" value="DISASTER"/>
+            <column name="min_severity" value="CRITICAL"/>
+            <column name="channel" value="SLACK"/>
+            <column name="enabled" value="true"/>
+        </insert>
+        <insert tableName="alert_rules">
+            <column name="user_id" value="5"/>
+            <column name="category" value="NEWS"/>
+            <column name="min_severity" value="INFO"/>
+            <column name="channel" value="EMAIL"/>
+            <column name="enabled" value="true"/>
+        </insert>
+        <insert tableName="alert_rules">
+            <column name="user_id" value="6"/>
+            <column name="category" value="MARKET"/>
+            <column name="min_severity" value="WARNING"/>
+            <column name="channel" value="SLACK"/>
+            <column name="enabled" value="true"/>
+        </insert>
+        <insert tableName="alert_rules">
+            <column name="user_id" value="7"/>
+            <column name="category" value="DISASTER"/>
+            <column name="min_severity" value="WARNING"/>
+            <column name="channel" value="EMAIL"/>
+            <column name="enabled" value="true"/>
+        </insert>
+        <insert tableName="alert_rules">
+            <column name="user_id" value="8"/>
+            <column name="category" value="NEWS"/>
+            <column name="min_severity" value="CRITICAL"/>
+            <column name="channel" value="SLACK"/>
+            <column name="enabled" value="true"/>
+        </insert>
+    </changeSet>
+
+</databaseChangeLog>

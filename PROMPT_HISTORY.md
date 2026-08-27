@@ -122,3 +122,91 @@ Refactored all three documentation files as requested:
 - This entry appended under Phase 1: Architecture Refinement and Review
 
 All changes align the architecture with event-driven design principles and eliminate naming conflicts between the strategy interface and data model enums.
+
+---
+
+## Phase 2: Domain Code & Liquibase Setup
+
+**Date**: August 27, 2026 at 1:53pm UTC+02:00
+
+### User Request
+
+Act as a Software Engineer. Proceed with Phase 2 implementation by the architecture defined in ARCHITECTURE.md.
+
+Please implement the following:
+
+1. Package Structure:
+   Establish the clean architecture packages under src/main/java/com/martintalas/eventalertsystem
+   - domain.model (entities and enums)
+   - repository (spring data repositories)
+   - service and service.strategy (reserved for processing and channels)
+   - dto (reserved for API transfer objects)
+   - controller (reserved for REST endpoints)
+
+2. Domain Model & Entities:
+   - Create all enums and JPA entities defined in the "Core Domain Entities" section of ARCHITECTURE.md (User, Event, AlertRule, NotificationLog, EventCategory, EventSeverity, ChannelType, NotificationStatus).
+
+3. JPA Repositories:
+   - Create Spring Data JPA repositories for all 4 entities in repository.
+   - Include a custom query method in AlertRuleRepository to retrieve enabled rules matching an Event's category and minimum severity threshold.
+
+4. Liquibase Migration Setup (src/main/resources/db/changelog/):
+   - Add org.liquibase:liquibase-core dependency if missing in pom.xml.
+   - db.changelog-master.xml (master entrypoint).
+   - changes/001-initial-schema.xml: Create tables and foreign key constraints corresponding to the entities in ARCHITECTURE.md.
+   - changes/002-insert-initial-users-and-rules.xml: Insert 5-10 initial dummy users and corresponding active alert rules.
+
+5. Application Configuration:
+   - Configure embedded H2 database and liquibase in src/main/resources/application.properties (using .properties format, NOT .yml) with H2 console enabled.
+
+6. Documentation:
+   - Append this prompt and a list of created files/changes to PROMPT_HISTORY.md under "Phase 2: Domain Code & Liquibase Setup". Log your answer properly.
+
+Please generate clean Java classes and XML configuration files directly in the repository.
+
+### Assistant Response
+
+Completed Phase 2 implementation:
+
+**1. pom.xml changes:**
+- Added `org.liquibase:liquibase-core` dependency
+
+**2. Package Structure created:**
+- `com.martintalas.eventalertsystem.domain.model` - entities and enums
+- `com.martintalas.eventalertsystem.repository` - Spring Data JPA repositories
+- `com.martintalas.eventalertsystem.service` - reserved for processing services
+- `com.martintalas.eventalertsystem.service.strategy` - reserved for channel strategies
+- `com.martintalas.eventalertsystem.dto` - reserved for API transfer objects
+- `com.martintalas.eventalertsystem.controller` - reserved for REST endpoints
+
+**3. Enums created (4 files):**
+- `EventCategory.java` - NEWS, MARKET, DISASTER
+- `EventSeverity.java` - INFO, WARNING, CRITICAL
+- `ChannelType.java` - EMAIL, SLACK
+- `NotificationStatus.java` - SUCCESS, FAILED
+
+**4. JPA Entities created (4 files):**
+- `User.java` - id, name, email, slackWebhookUrl
+- `Event.java` - id, title, description, category, severity, timestamp
+- `AlertRule.java` - id, userId, category, minSeverity, channel, enabled
+- `NotificationLog.java` - id, eventId, userId, channel, status, sentAt, errorMessage
+
+**5. Spring Data JPA Repositories created (4 files):**
+- `UserRepository.java` - with findByEmail method
+- `EventRepository.java` - basic CRUD operations
+- `AlertRuleRepository.java` - with custom query `findEnabledRulesByCategoryAndSeverity` for rule matching
+- `NotificationLogRepository.java` - basic CRUD operations
+
+**6. Liquibase Migration Files created (3 files):**
+- `db.changelog-master.xml` - master entrypoint including both change sets
+- `changes/001-initial-schema.xml` - creates all 4 tables with foreign key constraints
+- `changes/002-insert-initial-users-and-rules.xml` - inserts 8 users and 10 alert rules
+
+**7. Application Configuration:**
+- Configured `application.properties` with:
+  - H2 in-memory database (jdbc:h2:mem:eventalertsystem)
+  - H2 console enabled at /h2-console
+  - JPA with H2 dialect, DDL auto disabled (managed by Liquibase)
+  - Liquibase enabled with changelog path
+
+All files follow clean architecture principles and align with the ARCHITECTURE.md specification.

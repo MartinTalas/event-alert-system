@@ -143,3 +143,29 @@
 - Keep pull-based polling (rejected as not aligned with event-driven architecture)
 - Use message queue/buffer (rejected as adds complexity for POC, push-based direct call is sufficient)
 - Keep naming conflict (rejected as creates confusion between data model and strategy pattern)
+
+---
+
+## Decision 7: Manual JPQL Query Refactoring and Code Review
+
+**Status**: Accepted
+
+**Context**: The generated JPQL query in AlertRuleRepository attempted unsupported direct enum operations (using `<=` comparison on enums), leading to parsing failures on startup. Additionally, auto-generated code required manual code review to maintain quality standards.
+
+**Decision**: Manual code review and refactoring required on the JPQL query to use type-safe logical OR/IN checks with fully qualified package paths for EventSeverity. Refused unnecessary entity attribute noise and kept repository interfaces clean. Also updated dependency from `liquibase-core` to `spring-boot-starter-liquibase` for better Spring Boot integration, and adjusted H2 database URL to prevent premature connection closure.
+
+**Rationale**:
+- **Type Safety**: JPQL does not support direct enum comparison operators like `<=`, requiring explicit logical OR/IN conditions for proper enum ordinal comparison
+- **Package Qualification**: Fully qualified enum paths prevent ambiguity and ensure proper JPQL parsing
+- **Clean Interfaces**: Repository interfaces should remain focused on data access without unnecessary complexity
+- **Dependency Management**: Spring Boot starter provides better auto-configuration and integration than raw liquibase-core
+- **Database Stability**: H2 connection settings prevent premature closure during development/testing
+
+**Trade-offs**:
+- **Pros**: Stable startup with clean logic, properly parsed queries, better Spring Boot integration, improved database connection handling
+- **Cons**: More verbose JPQL query syntax, manual intervention required for AI-generated code
+
+**Alternatives Considered**:
+- Keep enum comparison operator (rejected due to JPQL parsing failures)
+- Use native SQL query (rejected as loses JPA portability benefits)
+- Keep liquibase-core dependency (rejected in favor of Spring Boot starter for better integration)
